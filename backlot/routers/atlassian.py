@@ -612,7 +612,8 @@ async def jira_project_search(request: Request):
                 "style": "classic",
                 "isPrivate": False,
                 "avatarUrls": synth.avatar_urls("proj:" + key),
-                "self": f"{_site(request)}/rest/api/3/project/{key}",
+                # Jira Cloud, measured 2026-12-02: a project's `self` ends in its id.
+                "self": f"{_site(request)}/rest/api/3/project/{_jira_project_id(r['name'])}",
             }
         )
     total = len(values)
@@ -1559,12 +1560,14 @@ def _jira_issue(conn, request: Request, row, expand: str = "", fields_only: bool
         "description": _adf(row["content"]),
         "issuetype": _issuetype(row["issuetype"], row["key"]),
         "project": {
+            # Jira Cloud, measured 2026-12-02: `fields.project` lists `self` first, ending in
+            # the project's id.
+            "self": f"{site}/rest/api/3/project/{_jira_project_id(row['project'])}",
             "id": str(synth.github_user_id(row["project"])),
             "key": pkey,
             "name": row["project"],
             "projectTypeKey": _JIRA_PROJECT_TYPE,
             "simplified": False,
-            "self": f"{site}/rest/api/3/project/{pkey}",
             "avatarUrls": synth.avatar_urls("proj:" + pkey),
         },
         "status": {

@@ -454,6 +454,33 @@ def test_jira_project_search_pages(tmp_path, query, start, limit):
             assert body["nextPage"].endswith(f"?maxResults={limit}&startAt={start + limit}")
 
 
+def test_jira_project_self_ends_in_the_project_id(client, admin_h):
+    """A project's `self` ends in its id, in `project/search` and in an issue's
+    `fields.project`, and `fields.project` lists `self` first — the measurement recorded
+    beside `jira_project_search` and `_jira_issue`."""
+    listing = client.get("/atlassian/rest/api/3/project/search", headers=admin_h).json()
+    assert listing["values"]
+    for value in listing["values"]:
+        assert value["self"].endswith(f"/rest/api/3/project/{value['id']}")
+    jql = f"project = {listing['values'][0]['key']}"
+    issue = client.get(
+        "/atlassian/rest/api/3/search/jql",
+        headers=admin_h,
+        params={"jql": jql, "fields": "project", "maxResults": 1},
+    ).json()["issues"][0]
+    project = issue["fields"]["project"]
+    assert project["self"].endswith(f"/rest/api/3/project/{project['id']}")
+    assert list(project) == [
+        "self",
+        "id",
+        "key",
+        "name",
+        "projectTypeKey",
+        "simplified",
+        "avatarUrls",
+    ]
+
+
 _PAGE_MEMBERS = ["maxResults", "startAt", "total", "isLast", "values"]
 
 
